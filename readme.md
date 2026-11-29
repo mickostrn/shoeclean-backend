@@ -1,93 +1,97 @@
-# Shoeclean — Backend API
+# Shoeclean Backend
 
-Backend REST API untuk aplikasi **Shoeclean** (Point of Sale & Tracking Laundry Sepatu) yang dibangun menggunakan **Express.js**, **TypeScript**, dan **MySQL**. Sistem ini mendukung manajemen transaksi laundry sepatu, pelacakan status pengerjaan secara bertahap, serta otorisasi berbasis peran (*Role-Based Access Control*).
+REST API untuk Shoeclean, sistem manajemen dan kasir usaha cuci sepatu. Dipakai oleh aplikasi Flutter (repositori frontend terpisah).
 
----
+## Teknologi
 
-## Tech Stack
+- Node.js, Express 5, TypeScript 
+- MySQL (Aiven) lewat `mysql2`, koneksi SSL
+- JWT (`jsonwebtoken`) dan `bcrypt` untuk password
+- `zod` untuk validasi data
+- `multer` + `multer-storage-cloudinary` + Cloudinary untuk unggah foto (maks. 2 MB, jpg/jpeg/png/webp)
+- `midtrans-client` untuk pembayaran online
+- `cors` dan `dotenv` untuk konfigurasi *environment* dan akses *cross-origin*
 
-* **Runtime & Framework**: Node.js, Express.js
-* **Language**: TypeScript
-* **Database**: MySQL
-* **Authentication & Security**: JSON Web Token (JWT), bcrypt
-* **Environment Management**: dotenv
+## Fitur
 
----
+- Tiga role: `admin`, `kasir`, `washer`, dibatasi di sisi server lewat JWT
+- Pesanan dengan nomor resi `SC-YYYYMMDD-NNN` (urut per hari, zona WIB)
+- Alur status berurutan: `diterima` → `dicuci` → `dikeringkan` → `dicek` → `selesai`
+  - washer dan admin boleh memajukan sampai `dicek`
+  - `selesai` hanya admin, dan wajib foto sesudah dicuci
+- Foto sebelum dicuci wajib saat pesanan dibuat
+- Riwayat perubahan status (`order_logs`)
+- Pembayaran manual oleh kasir/admin atau online lewat Midtrans
+- Pelacakan pesanan publik lewat nomor resi (tanpa nomor telepon)
+- CRUD layanan dan manajemen akun pegawai oleh admin
 
-## Peran Pengguna (RBAC)
+## Menjalankan
 
-Sistem mendukung 3 peran utama dengan hak akses berbeda:
-1. **`admin`**: Mengelola akun pegawai (registrasi pengguna baru), mengelola daftar layanan cuci, memantau seluruh transaksi, serta dapat memperbarui status pengerjaan dan pembayaran.
-2. **`kasir`**: Membuat pesanan baru, melihat daftar pesanan, menghasilkan nomor resi unik, serta memperbarui status pembayaran menjadi lunas (`paid`).
-3. **`washer`**: Memantau antrean sepatu masuk dan memperbarui tahapan status pengerjaan (`diterima` $\rightarrow$ `dicuci` $\rightarrow$ `dikeringkan` $\rightarrow$ `dicek` $\rightarrow$ `selesai`).
+### 1. Prasyarat
 
----
+Node.js 18 atau lebih baru, database MySQL, akun Cloudinary, dan akun Midtrans (sandbox cukup).
 
-## Struktur Database (`shoeclean_db`)
+### 2. Pasang dependensi
 
-Database terdiri dari 5 tabel utama:
-* **`users`**: Menyimpan data akun pegawai (`id_user`, `username`, `email`, `password`, `role`, `avatar`, `created_at`, `updated_at`).
-* **`services`**: Menyimpan daftar paket layanan cuci sepatu (`id_service`, `service_name`, `description`, `price`, `estimated_days`, `created_at`).
-* **`orders`**: Menyimpan data transaksi utama (`id_order`, `receipt_number`, `customer_name`, `customer_phone`, `id_user`, `total_amount`, `payment_status`, `order_status`, `created_at`, `updated_at`).
-* **`order_details`**: Menyimpan rincian item sepatu pada tiap transaksi (`id_detail`, `id_order`, `id_service`, `shoe_brand`, `shoe_color`, `notes`).
-* **`order_logs`**: Mencatat riwayat perubahan status pengerjaan beserta pengguna yang mengubahnya (`id_log`, `id_order`, `status`, `changed_by`, `created_at`).
-
----
-
-## Instalasi & Menjalankan Proyek
-
-### 1. Clone Repositori
-```bash
-git clone https://github.com/USERNAME/shoeclean-backend.git
-cd shoeclean-backend
-```
-
-### 2. Instal Dependensi
 ```bash
 npm install
 ```
 
-### 3. Konfigurasi Environment Variable
-Buat file `.env` di root direktori backend dan sesuaikan dengan konfigurasi MySQL lokal Anda:
+### 3. Isi `.env`
+
+Buat file `.env` di folder backend (file ini jangan di-commit):
+
 ```env
-PORT=3000
-DB_HOST=localhost
-DB_USER=root
+PORT=2112
+
+DB_HOST=
+DB_PORT=
+DB_USER=
 DB_PASSWORD=
 DB_NAME=shoeclean_db
-JWT_SECRET=rahasia_jwt_shoeclean
+
+JWT_SECRET=
+
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+
+MIDTRANS_SERVER_KEY=
+MIDTRANS_CLIENT_KEY=
+MIDTRANS_IS_PRODUCTION=false
 ```
 
-### 4. Setup Database & Seeding
-1. Jalankan skrip SQL pembuatan database dan tabel `shoeclean_db` di MySQL.
-2. Jalankan perintah *seeding* untuk membuat akun `admin` awal dan paket layanan standar:
+Key Midtrans ada di dashboard Midtrans: Settings > Access Keys. Pakai key sandbox dan `MIDTRANS_IS_PRODUCTION=false` selama pengembangan.
+
+### 4. Jalankan
+
 ```bash
-npm run seed
+npm run dev     # pengembangan, memuat ulang otomatis
+npm start       # tanpa watch
 ```
 
-### 5. Jalankan Server
-* **Mode Development**:
-```bash
-npm run dev
+Server berjalan di `http://localhost:2112`.
+
+### 5. Webhook Midtrans
+
+Di dashboard Midtrans, isi Settings > Configuration > Payment Notification URL dengan:
+
 ```
-* **Build & Mode Production**:
-```bash
-npm run build
-npm start
+https://<alamat-publik-backend>/api/payments/midtrans/notification
 ```
 
----
+## Struktur
 
-## 📌 Ringkasan Endpoint Utama
-
-| Method | Endpoint | Akses Role | Deskripsi |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/login` | Publik | Login pengguna dan mendapatkan token JWT |
-| `POST` | `/api/auth/register` | `admin` | Mendaftarkan akun pegawai baru (`kasir` / `washer` / `admin`) |
-| `GET` | `/api/auth/profile` | Semua Role | Mengambil informasi profil pengguna yang sedang login |
-| `GET` | `/api/services` | Semua Role | Menampilkan daftar layanan cuci sepatu |
-| `POST` | `/api/services` | `admin` | Menambahkan paket layanan baru |
-| `GET` | `/api/orders` | Semua Role | Mengambil daftar pesanan beserta detailnya |
-| `POST` | `/api/orders` | `admin`, `kasir` | Membuat transaksi pesanan baru dan nomor resi |
-| `PATCH` | `/api/orders/:id/status` | `admin`, `washer` | Memperbarui tahapan status pengerjaan & mencatat ke log |
-| `PATCH` | `/api/orders/:id/payment` | `admin`, `kasir` | Memperbarui status pembayaran (`unpaid` / `paid`) |
+```
+src/
+  app.ts              titik masuk, pendaftaran route, error handler
+  seed.ts             data awal
+  config/             konfigurasi Cloudinary dan multer
+  controllers/        auth, order, payment, service, user
+  db/                 koneksi MySQL
+  middlewares/        auth JWT, admin, role
+  routes/
+  types/
+  validations/        skema zod
+sql/                  skema dan migrasi database
+```
