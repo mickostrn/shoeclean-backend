@@ -1,5 +1,6 @@
 import * as z from "zod";
+import { roleSchema } from "./roleValidation.ts";
 
 export const updateRoleValidation = z.object({
-  role: z.enum(["admin", "kasir", "washer"]),
+  role: roleSchema,
 });

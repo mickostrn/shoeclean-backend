@@ -74,7 +74,6 @@ export async function deleteService(req: Request, res: Response) {
 
     res.status(200).json({ success: true, message: "Layanan berhasil dihapus!" });
   } catch (error: any) {
-    // layanan yang sudah dipakai di order_details tidak boleh dihapus (FK restrict)
     if (error.code === "ER_ROW_IS_REFERENCED_2") {
       return res.status(400).json({ success: false, message: "Layanan sudah dipakai di pesanan, tidak bisa dihapus!" });
     }

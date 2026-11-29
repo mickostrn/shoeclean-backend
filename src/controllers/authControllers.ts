@@ -22,7 +22,7 @@ export async function register(req: any, res: any) {
     }
 
     const { username, email, password, role } = validatedData.data;
-    const assignedRole = role || "kasir";
+    const assignedRole = role ?? "kasir";
     const avatarUrl = req.file ? req.file.path : null;
 
     const [existingUsers]: any = await connection.execute(

@@ -2,7 +2,6 @@ import type { Request, Response } from "express";
 import connection from "../db/index.ts";
 import { createOrderValidation, updateOrderStatusValidation } from "../validations/orderValidation.ts";
 
-// urutan status pengerjaan (tidak boleh loncat)
 const orderFlow = ["diterima", "dicuci", "dikeringkan", "dicek", "selesai"];
 
 const generateReceiptNumber = async (conn: any) => {
@@ -36,7 +35,6 @@ export async function getOrders(req: Request, res: Response) {
   }
 }
 
-// riwayat perubahan status satu pesanan (order_logs + nama pengubah)
 export async function getOrderLogs(req: Request, res: Response) {
   try {
     const { id } = req.params;
@@ -55,7 +53,6 @@ export async function getOrderLogs(req: Request, res: Response) {
   }
 }
 
-// fitur tracking publik berdasarkan nomor resi
 export async function trackOrderByReceipt(req: Request, res: Response) {
   try {
     const { receipt } = req.params;
@@ -97,7 +94,6 @@ export async function postOrder(req: Request, res: Response) {
       return res.status(400).json({ success: false, message: "Foto sebelum dicuci wajib diunggah!" });
     }
 
-    // ambil harga layanan dari database untuk total_amount
     const [services]: any = await conn.execute("select price from services where id_service = ?", [id_service]);
     if (services.length === 0) {
       conn.release();
@@ -111,7 +107,6 @@ export async function postOrder(req: Request, res: Response) {
 
     const receiptNumber = await generateReceiptNumber(conn);
 
-    // 1. insert ke tabel orders
     const [orderResult]: any = await conn.execute(`
       insert into orders (receipt_number, customer_name, customer_phone, id_user, total_amount, payment_status, order_status)
       values (?, ?, ?, ?, ?, 'unpaid', 'diterima')
@@ -119,13 +114,11 @@ export async function postOrder(req: Request, res: Response) {
 
     const orderId = orderResult.insertId;
 
-    // 2. insert ke tabel order_details (menyimpan detail sepatu & foto before)
     await conn.execute(`
       insert into order_details (id_order, id_service, shoe_brand, shoe_color, notes, before_image_url)
       values (?, ?, ?, ?, ?, ?)
     `, [orderId, id_service, shoe_brand, shoe_color || null, notes || null, beforeImageUrl]);
 
-    // 3. catat log awal ke tabel order_logs
     await conn.execute(`
       insert into order_logs (id_order, status, changed_by)
       values (?, 'diterima', ?)
@@ -167,7 +160,6 @@ export async function updateOrderStatus(req: Request, res: Response) {
       return res.status(400).json({ success: false, message: "Tidak ada data yang diubah!" });
     }
 
-    // status pembayaran: kasir/admin
     if (payment_status && !["kasir", "admin"].includes(role)) {
       conn.release();
       return res.status(403).json({ success: false, message: "Hanya kasir atau admin yang boleh mengubah status pembayaran!" });
@@ -185,14 +177,12 @@ export async function updateOrderStatus(req: Request, res: Response) {
     }
 
     if (order_status) {
-      // harus berurutan: diterima -> dicuci -> dikeringkan -> dicek -> selesai
       const expectedNext = orderFlow[orderFlow.indexOf(existing[0].order_status) + 1];
       if (order_status !== expectedNext) {
         conn.release();
         return res.status(400).json({ success: false, message: `Status harus berurutan, langkah berikutnya: ${expectedNext ?? "tidak ada (pesanan sudah selesai)"}!` });
       }
 
-      // pengecekan akhir (dicek -> selesai) hanya admin, selebihnya washer/admin
       const allowedRoles = order_status === "selesai" ? ["admin"] : ["washer", "admin"];
       if (!allowedRoles.includes(role)) {
         conn.release();
@@ -204,14 +194,12 @@ export async function updateOrderStatus(req: Request, res: Response) {
         });
       }
 
-      // foto sesudah wajib saat pesanan diselesaikan
       if (order_status === "selesai" && !afterImageUrl && !existing[0].after_image_url) {
         conn.release();
         return res.status(400).json({ success: false, message: "Foto sesudah dicuci wajib diunggah saat menyelesaikan pesanan!" });
       }
     }
 
-    // foto sesudah hanya diunggah saat pengecekan akhir
     if (afterImageUrl && order_status !== "selesai") {
       conn.release();
       return res.status(400).json({ success: false, message: "Foto sesudah hanya diunggah saat pesanan diselesaikan!" });
@@ -219,7 +207,6 @@ export async function updateOrderStatus(req: Request, res: Response) {
 
     await conn.beginTransaction();
 
-    // update status dan pembayaran di tabel orders
     await conn.execute(`
       update orders 
       set order_status = coalesce(?, order_status),
@@ -227,7 +214,6 @@ export async function updateOrderStatus(req: Request, res: Response) {
       where id_order = ?
     `, [order_status ?? null, payment_status ?? null, id]);
 
-    // jika ada upload foto after, update di tabel order_details
     if (afterImageUrl) {
       await conn.execute(`
         update order_details
@@ -236,7 +222,6 @@ export async function updateOrderStatus(req: Request, res: Response) {
       `, [afterImageUrl, id]);
     }
 
-    // catat riwayat perubahan ke tabel order_logs
     if (order_status) {
       await conn.execute(`
         insert into order_logs (id_order, status, changed_by)
@@ -262,7 +247,6 @@ export async function deleteOrder(req: Request, res: Response) {
     const { id } = req.params;
     await conn.beginTransaction();
 
-    // Hapus data order (karena menggunakan ON DELETE CASCADE pada order_details & order_logs, data terkait akan ikut terhapus otomatis)
     const [result]: any = await conn.execute(
       "delete from orders where id_order = ?",
       [id]

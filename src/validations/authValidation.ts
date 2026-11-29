@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { roleSchema } from "./roleValidation.ts";
 
 export const registerValidation = z.object({
   username: z
@@ -7,7 +8,7 @@ export const registerValidation = z.object({
     .max(50, "username maksimal 50 karakter"),
   email: z.string().email("format email tidak valid"),
   password: z.string().min(6, "password minimal 6 karakter"),
-  role: z.enum(["admin", "kasir", "washer"]).optional(),
+  role: roleSchema.optional(),
 });
 
 export const loginValidation = z.object({

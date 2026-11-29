@@ -22,7 +22,7 @@ export async function updateUserRole(req: Request, res: Response) {
       return res.status(400).json({ success: false, message: "Tidak bisa mengubah role akun sendiri!" });
     }
 
-    const validatedData = updateRoleValidation.safeParse(req.body);
+    const validatedData = updateRoleValidation.safeParse(req.body ?? {});
     if (!validatedData.success) {
       return res.status(400).json({ success: false, message: validatedData.error.issues[0].message });
     }
@@ -51,7 +51,6 @@ export async function deleteUser(req: Request, res: Response) {
       return res.status(400).json({ success: false, message: "Tidak bisa menghapus akun sendiri!" });
     }
 
-    // orders.id_user & order_logs.changed_by pakai ON DELETE SET NULL, jadi riwayat tetap aman
     const [result]: any = await connection.execute("delete from users where id_user = ?", [id]);
 
     if (result.affectedRows === 0) {
