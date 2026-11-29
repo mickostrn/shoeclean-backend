@@ -67,7 +67,6 @@ Key Midtrans ada di dashboard Midtrans: Settings > Access Keys. Pakai key sandbo
 
 ```bash
 npm run dev     # pengembangan, memuat ulang otomatis
-npm start       # tanpa watch
 ```
 
 Server berjalan di `http://localhost:2112`.
