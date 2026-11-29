@@ -23,10 +23,17 @@ async function applyStatus(status: any) {
     (transaction_status === "capture" && fraud_status === "accept");
 
   if (paid) {
-    await connection.execute(
+    const [result]: any = await connection.execute(
       `update orders set payment_status = 'paid', paid_at = now(), payment_method = ?
        where midtrans_order_id = ? and payment_status = 'unpaid' and round(total_amount) = ?`,
-      [payment_type, order_id, Math.round(Number(gross_amount))],
+      [payment_type ?? null, order_id, Math.round(Number(gross_amount))],
+    );
+    console.log(
+      "applyStatus paid:",
+      order_id,
+      gross_amount,
+      "rows:",
+      result.affectedRows,
     );
   } else if (
     ["deny", "cancel", "expire", "failure"].includes(transaction_status)
@@ -42,12 +49,10 @@ async function applyStatus(status: any) {
 export async function createPayment(req: Request, res: Response) {
   try {
     if (!process.env.MIDTRANS_SERVER_KEY) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "MIDTRANS_SERVER_KEY is not set in .env!",
-        });
+      return res.status(500).json({
+        success: false,
+        message: "MIDTRANS_SERVER_KEY is not set in .env!",
+      });
     }
 
     const [rows]: any = await connection.execute(
@@ -144,12 +149,10 @@ export async function notification(req: Request, res: Response) {
       error.httpStatusCode == 404 ||
       String(error.ApiResponse?.status_code) === "404"
     ) {
-      return res
-        .status(200)
-        .json({
-          success: true,
-          message: "Unknown transaction, ignored.",
-        });
+      return res.status(200).json({
+        success: true,
+        message: "Unknown transaction, ignored.",
+      });
     }
     res
       .status(500)
@@ -164,7 +167,9 @@ export async function getPayment(req: Request, res: Response) {
     const [rows]: any = await connection.execute(sql, [req.params.id]);
 
     if (rows.length === 0) {
-      return res.status(404).json({ success: false, message: "Order not found!" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Order not found!" });
     }
 
     let midtransStatus: string | null = null;
@@ -177,7 +182,12 @@ export async function getPayment(req: Request, res: Response) {
         await applyStatus(status);
       } catch (error: any) {
         midtransError = String(error.message ?? error);
-        console.error("Get Payment Status Error:", error.httpStatusCode, error.message, error.ApiResponse);
+        console.error(
+          "Get Payment Status Error:",
+          error.httpStatusCode,
+          error.message,
+          error.ApiResponse,
+        );
       }
       const [fresh]: any = await connection.execute(sql, [req.params.id]);
       rows[0] = fresh[0];
