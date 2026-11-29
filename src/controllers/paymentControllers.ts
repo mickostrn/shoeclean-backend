@@ -10,7 +10,13 @@ const snap: any = new midtransClient.Snap({
 });
 
 async function applyStatus(status: any) {
-  const { order_id, transaction_status, fraud_status, payment_type, gross_amount } = status;
+  const {
+    order_id,
+    transaction_status,
+    fraud_status,
+    payment_type,
+    gross_amount,
+  } = status;
 
   const paid =
     transaction_status === "settlement" ||
@@ -22,7 +28,9 @@ async function applyStatus(status: any) {
        where midtrans_order_id = ? and payment_status = 'unpaid' and round(total_amount) = ?`,
       [payment_type, order_id, Math.round(Number(gross_amount))],
     );
-  } else if (["deny", "cancel", "expire", "failure"].includes(transaction_status)) {
+  } else if (
+    ["deny", "cancel", "expire", "failure"].includes(transaction_status)
+  ) {
     await connection.execute(
       `update orders set snap_token = null, redirect_url = null
        where midtrans_order_id = ? and payment_status = 'unpaid'`,
@@ -34,7 +42,12 @@ async function applyStatus(status: any) {
 export async function createPayment(req: Request, res: Response) {
   try {
     if (!process.env.MIDTRANS_SERVER_KEY) {
-      return res.status(500).json({ success: false, message: "MIDTRANS_SERVER_KEY belum diisi di .env!" });
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "MIDTRANS_SERVER_KEY belum diisi di .env!",
+        });
     }
 
     const [rows]: any = await connection.execute(
@@ -48,19 +61,26 @@ export async function createPayment(req: Request, res: Response) {
     );
 
     if (rows.length === 0) {
-      return res.status(404).json({ success: false, message: "Pesanan tidak ditemukan!" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Pesanan tidak ditemukan!" });
     }
 
     const order = rows[0];
 
     if (order.payment_status === "paid") {
-      return res.status(400).json({ success: false, message: "Pesanan ini sudah lunas!" });
+      return res
+        .status(400)
+        .json({ success: false, message: "Pesanan ini sudah lunas!" });
     }
 
     if (order.snap_token && order.snap_valid) {
       return res.status(200).json({
         success: true,
-        data: { snap_token: order.snap_token, redirect_url: order.redirect_url },
+        data: {
+          snap_token: order.snap_token,
+          redirect_url: order.redirect_url,
+        },
       });
     }
 
@@ -86,19 +106,29 @@ export async function createPayment(req: Request, res: Response) {
     await connection.execute(
       `update orders set midtrans_order_id = ?, snap_token = ?, redirect_url = ?, snap_created_at = now()
        where id_order = ?`,
-      [midtransOrderId, transaction.token, transaction.redirect_url, order.id_order],
+      [
+        midtransOrderId,
+        transaction.token,
+        transaction.redirect_url,
+        order.id_order,
+      ],
     );
 
     res.status(201).json({
       success: true,
       message: "Transaksi pembayaran berhasil dibuat!",
-      data: { snap_token: transaction.token, redirect_url: transaction.redirect_url },
+      data: {
+        snap_token: transaction.token,
+        redirect_url: transaction.redirect_url,
+      },
     });
   } catch (error: any) {
     console.error("Create Payment Error:", error);
     res.status(error.httpStatusCode ? 502 : 500).json({
       success: false,
-      message: error.httpStatusCode ? `Midtrans: ${error.message}` : "Internal Server Error",
+      message: error.httpStatusCode
+        ? `Midtrans: ${error.message}`
+        : "Internal Server Error",
     });
   }
 }
@@ -108,33 +138,53 @@ export async function notification(req: Request, res: Response) {
     const status = await snap.transaction.notification(req.body);
     await applyStatus(status);
     res.status(200).json({ success: true });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Midtrans Notification Error:", error);
-    res.status(400).json({ success: false, message: "Notifikasi tidak valid!" });
+    if (
+      error.httpStatusCode == 404 ||
+      String(error.ApiResponse?.status_code) === "404"
+    ) {
+      return res
+        .status(200)
+        .json({
+          success: true,
+          message: "Transaksi tidak dikenal, diabaikan.",
+        });
+    }
+    res
+      .status(500)
+      .json({ success: false, message: "Notifikasi gagal diproses!" });
   }
 }
 
 export async function getPayment(req: Request, res: Response) {
   try {
-    const sql = "select payment_status, payment_method, midtrans_order_id from orders where id_order = ?";
+    const sql =
+      "select payment_status, payment_method, midtrans_order_id from orders where id_order = ?";
     const [rows]: any = await connection.execute(sql, [req.params.id]);
 
     if (rows.length === 0) {
-      return res.status(404).json({ success: false, message: "Pesanan tidak ditemukan!" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Pesanan tidak ditemukan!" });
     }
 
     if (rows[0].payment_status === "unpaid" && rows[0].midtrans_order_id) {
       try {
-        await applyStatus(await snap.transaction.status(rows[0].midtrans_order_id));
-      } catch (error) {
-      }
+        await applyStatus(
+          await snap.transaction.status(rows[0].midtrans_order_id),
+        );
+      } catch (error) {}
       const [fresh]: any = await connection.execute(sql, [req.params.id]);
       rows[0] = fresh[0];
     }
 
     res.status(200).json({
       success: true,
-      data: { payment_status: rows[0].payment_status, payment_method: rows[0].payment_method },
+      data: {
+        payment_status: rows[0].payment_status,
+        payment_method: rows[0].payment_method,
+      },
     });
   } catch (error) {
     console.error("Get Payment Error:", error);

@@ -9,11 +9,12 @@ const invalidMessage =
   "Role tidak valid! Role yang diperbolehkan hanya 'kasir' atau 'washer'.";
 
 export const roleSchema = z
-  .enum(["kasir", "washer"], {
-    message:
-      "Role tidak valid! Role yang diperbolehkan hanya 'kasir' atau 'washer'.",
+  .any()
+  .superRefine((value, ctx) => {
+    if (value === "admin") {
+      ctx.addIssue({ code: "custom", message: adminMessage });
+    } else if (!assignableRoles.includes(value)) {
+      ctx.addIssue({ code: "custom", message: invalidMessage });
+    }
   })
-  .refine((val) => val !== ("admin" as any), {
-    message:
-      "Role 'admin' tidak boleh didaftarkan atau diberikan lewat aplikasi.",
-  });
+  .transform((value) => value as AssignableRole);
