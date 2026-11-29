@@ -28,7 +28,7 @@ export async function postService(req: Request, res: Response) {
 
     res.status(201).json({
       success: true,
-      message: "Layanan berhasil ditambahkan!",
+      message: "Service added successfully!",
       data: { id_service: result.insertId, service_name, price }
     });
   } catch (error) {
@@ -53,10 +53,10 @@ export async function putService(req: Request, res: Response) {
     );
 
     if (result.affectedRows === 0) {
-      return res.status(404).json({ success: false, message: "Layanan tidak ditemukan!" });
+      return res.status(404).json({ success: false, message: "Service not found!" });
     }
 
-    res.status(200).json({ success: true, message: "Layanan berhasil diperbarui!" });
+    res.status(200).json({ success: true, message: "Service updated successfully!" });
   } catch (error) {
     console.error("Update Service Error:", error);
     res.status(500).json({ success: false, message: "Internal Server Error" });
@@ -69,13 +69,13 @@ export async function deleteService(req: Request, res: Response) {
     const [result]: any = await connection.execute("delete from services where id_service = ?", [id]);
 
     if (result.affectedRows === 0) {
-      return res.status(404).json({ success: false, message: "Layanan tidak ditemukan!" });
+      return res.status(404).json({ success: false, message: "Service not found!" });
     }
 
-    res.status(200).json({ success: true, message: "Layanan berhasil dihapus!" });
+    res.status(200).json({ success: true, message: "Service deleted successfully!" });
   } catch (error: any) {
     if (error.code === "ER_ROW_IS_REFERENCED_2") {
-      return res.status(400).json({ success: false, message: "Layanan sudah dipakai di pesanan, tidak bisa dihapus!" });
+      return res.status(400).json({ success: false, message: "Service is already used in orders and cannot be deleted!" });
     }
     console.error("Delete Service Error:", error);
     res.status(500).json({ success: false, message: "Internal Server Error" });

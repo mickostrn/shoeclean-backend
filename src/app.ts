@@ -22,11 +22,11 @@ app.use(paymentRoutes);
 app.use((err: any, req: any, res: any, next: any) => {
   res.status(err.http_code || 400).json({
     success: false,
-    message: err.code === "LIMIT_FILE_SIZE" ? "Ukuran gambar maksimal 2MB!" : err.message,
+    message: err.code === "LIMIT_FILE_SIZE" ? "Maximum image size is 2MB!" : err.message,
   });
 });
 
 export default app;
 app.listen(port, () => {
-  console.log(`Shoeclean Backend berjalan di port ${port}`);
+  console.log(`Shoeclean Backend running on port ${port}`);
 });

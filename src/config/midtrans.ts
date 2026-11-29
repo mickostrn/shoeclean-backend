@@ -18,7 +18,7 @@ export function getMidtransConfig() {
   if (!serverKey || !clientKey) {
     throw new MidtransError(
       500,
-      "Konfigurasi Midtrans belum lengkap! Isi MIDTRANS_SERVER_KEY dan MIDTRANS_CLIENT_KEY di file .env.",
+      "Midtrans configuration is incomplete! Fill in MIDTRANS_SERVER_KEY and MIDTRANS_CLIENT_KEY in the .env file.",
     );
   }
 
@@ -58,7 +58,7 @@ async function midtransFetch(
     console.error("Midtrans Request Error:", error);
     throw new MidtransError(
       502,
-      "Tidak dapat terhubung ke Midtrans, coba lagi beberapa saat lagi!",
+      "Unable to connect to Midtrans, please try again in a moment!",
     );
   }
 }
@@ -89,11 +89,11 @@ export async function createSnapTransaction(payload: SnapPayload) {
   if (httpStatus >= 400 || !body?.token || !body?.redirect_url) {
     const detail = Array.isArray(body?.error_messages)
       ? body.error_messages.join(", ")
-      : "respons tidak dikenali";
+      : "unrecognized response";
     console.error("Midtrans Snap Error:", httpStatus, body);
     throw new MidtransError(
       502,
-      `Midtrans menolak pembuatan transaksi: ${detail}`,
+      `Midtrans rejected transaction creation: ${detail}`,
     );
   }
 
@@ -129,6 +129,6 @@ export async function getTransactionStatus(
   console.error("Midtrans Status Error:", httpStatus, body);
   throw new MidtransError(
     502,
-    "Gagal mengambil status transaksi dari Midtrans!",
+    "Failed to fetch transaction status from Midtrans!",
   );
 }

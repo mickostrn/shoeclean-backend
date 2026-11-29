@@ -19,7 +19,7 @@ export async function updateUserRole(req: Request, res: Response) {
     const { id } = req.params;
 
     if (Number(id) === req.user!.id_user) {
-      return res.status(400).json({ success: false, message: "Tidak bisa mengubah role akun sendiri!" });
+      return res.status(400).json({ success: false, message: "Cannot change your own account role!" });
     }
 
     const validatedData = updateRoleValidation.safeParse(req.body ?? {});
@@ -33,10 +33,10 @@ export async function updateUserRole(req: Request, res: Response) {
     );
 
     if (result.affectedRows === 0) {
-      return res.status(404).json({ success: false, message: "User tidak ditemukan!" });
+      return res.status(404).json({ success: false, message: "User not found!" });
     }
 
-    res.status(200).json({ success: true, message: "Role berhasil diperbarui!" });
+    res.status(200).json({ success: true, message: "Role updated successfully!" });
   } catch (error) {
     console.error("Update Role Error:", error);
     res.status(500).json({ success: false, message: "Internal Server Error" });
@@ -48,16 +48,16 @@ export async function deleteUser(req: Request, res: Response) {
     const { id } = req.params;
 
     if (Number(id) === req.user!.id_user) {
-      return res.status(400).json({ success: false, message: "Tidak bisa menghapus akun sendiri!" });
+      return res.status(400).json({ success: false, message: "Cannot delete your own account!" });
     }
 
     const [result]: any = await connection.execute("delete from users where id_user = ?", [id]);
 
     if (result.affectedRows === 0) {
-      return res.status(404).json({ success: false, message: "User tidak ditemukan!" });
+      return res.status(404).json({ success: false, message: "User not found!" });
     }
 
-    res.status(200).json({ success: true, message: "Akun berhasil dihapus!" });
+    res.status(200).json({ success: true, message: "Account deleted successfully!" });
   } catch (error) {
     console.error("Delete User Error:", error);
     res.status(500).json({ success: false, message: "Internal Server Error" });

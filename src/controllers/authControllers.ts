@@ -33,7 +33,7 @@ export async function register(req: any, res: any) {
     if (existingUsers.length > 0) {
       return res.status(400).json({
         success: false,
-        message: "Username atau Email sudah terdaftar!",
+        message: "Username or email is already registered!",
       });
     }
 
@@ -54,7 +54,7 @@ export async function register(req: any, res: any) {
 
     res.status(201).json({
       success: true,
-      message: "Registrasi berhasil!",
+      message: "Registration successful!",
       token: jwt.sign(newUser, JWT_SECRET || "super-duper-secret-frfr", {
         expiresIn: "1d",
       }),
@@ -90,7 +90,7 @@ export async function login(req: any, res: any) {
     if (users.length === 0) {
       return res.status(400).json({
         success: false,
-        message: "Email atau password salah!",
+        message: "Invalid email or password!",
       });
     }
 
@@ -99,7 +99,7 @@ export async function login(req: any, res: any) {
     if (!isPasswordValid) {
       return res.status(400).json({
         success: false,
-        message: "Email atau password salah!",
+        message: "Invalid email or password!",
       });
     }
 
@@ -112,7 +112,7 @@ export async function login(req: any, res: any) {
 
     res.status(200).json({
       success: true,
-      message: "Login berhasil!",
+      message: "Login successful!",
       token: jwt.sign(payload, JWT_SECRET || "super-duper-secret-frfr", {
         expiresIn: "1d",
       }),
@@ -137,13 +137,13 @@ export async function profile(req: any, res: any) {
     if (users.length === 0) {
       return res.status(404).json({
         success: false,
-        message: "User tidak ditemukan!",
+        message: "User not found!",
       });
     }
 
     res.status(200).json({
       success: true,
-      message: "User yang sedang login berhasil di-fetch!",
+      message: "Logged-in user fetched successfully!",
       data: users[0],
     });
   } catch (error) {

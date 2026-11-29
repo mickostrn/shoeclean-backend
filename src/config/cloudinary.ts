@@ -24,7 +24,7 @@ export const upload = multer({
       cb(null, true);
     } else {
       cb(
-        Object.assign(new Error("File harus berupa gambar!"), {
+        Object.assign(new Error("File must be an image!"), {
           http_code: 400,
         }),
       );

@@ -21,7 +21,7 @@ declare global {
 export function authMiddleware(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
   if (!authHeader) {
-    return res.status(401).json({ success: false, message: "Belum login / Token tidak ada" });
+    return res.status(401).json({ success: false, message: "Not logged in / Missing token" });
   }
 
   const token = authHeader.split(" ")[1];
@@ -29,6 +29,6 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction) 
     req.user = jwt.verify(token, JWT_SECRET) as AuthUser;
     next();
   } catch (error) {
-    return res.status(401).json({ success: false, message: "Token tidak valid atau expired" });
+    return res.status(401).json({ success: false, message: "Invalid or expired token" });
   }
 }

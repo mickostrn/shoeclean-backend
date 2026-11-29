@@ -46,7 +46,7 @@ export async function createPayment(req: Request, res: Response) {
         .status(500)
         .json({
           success: false,
-          message: "MIDTRANS_SERVER_KEY belum diisi di .env!",
+          message: "MIDTRANS_SERVER_KEY is not set in .env!",
         });
     }
 
@@ -63,7 +63,7 @@ export async function createPayment(req: Request, res: Response) {
     if (rows.length === 0) {
       return res
         .status(404)
-        .json({ success: false, message: "Pesanan tidak ditemukan!" });
+        .json({ success: false, message: "Order not found!" });
     }
 
     const order = rows[0];
@@ -71,7 +71,7 @@ export async function createPayment(req: Request, res: Response) {
     if (order.payment_status === "paid") {
       return res
         .status(400)
-        .json({ success: false, message: "Pesanan ini sudah lunas!" });
+        .json({ success: false, message: "This order is already paid!" });
     }
 
     if (order.snap_token && order.snap_valid) {
@@ -94,7 +94,7 @@ export async function createPayment(req: Request, res: Response) {
           id: String(order.id_order),
           price: amount,
           quantity: 1,
-          name: String(order.service_name ?? "Cuci sepatu").slice(0, 50),
+          name: String(order.service_name ?? "Shoe cleaning").slice(0, 50),
         },
       ],
       customer_details: {
@@ -116,7 +116,7 @@ export async function createPayment(req: Request, res: Response) {
 
     res.status(201).json({
       success: true,
-      message: "Transaksi pembayaran berhasil dibuat!",
+      message: "Payment transaction created successfully!",
       data: {
         snap_token: transaction.token,
         redirect_url: transaction.redirect_url,
@@ -148,12 +148,12 @@ export async function notification(req: Request, res: Response) {
         .status(200)
         .json({
           success: true,
-          message: "Transaksi tidak dikenal, diabaikan.",
+          message: "Unknown transaction, ignored.",
         });
     }
     res
       .status(500)
-      .json({ success: false, message: "Notifikasi gagal diproses!" });
+      .json({ success: false, message: "Failed to process notification!" });
   }
 }
 
@@ -166,7 +166,7 @@ export async function getPayment(req: Request, res: Response) {
     if (rows.length === 0) {
       return res
         .status(404)
-        .json({ success: false, message: "Pesanan tidak ditemukan!" });
+        .json({ success: false, message: "Order not found!" });
     }
 
     if (rows[0].payment_status === "unpaid" && rows[0].midtrans_order_id) {

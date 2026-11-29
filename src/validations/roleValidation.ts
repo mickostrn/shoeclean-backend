@@ -4,9 +4,9 @@ export const assignableRoles = ["kasir", "washer"] as const;
 export type AssignableRole = (typeof assignableRoles)[number];
 
 const adminMessage =
-  "Role 'admin' tidak boleh didaftarkan atau diberikan lewat aplikasi. Akun admin hanya bisa dibuat langsung di database!";
+  "Role 'admin' cannot be registered or assigned through the app. Admin accounts can only be created directly in the database!";
 const invalidMessage =
-  "Role tidak valid! Role yang diperbolehkan hanya 'kasir' atau 'washer'.";
+  "Invalid role! Allowed roles are only 'kasir' or 'washer'.";
 
 export const roleSchema = z
   .any()

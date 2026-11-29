@@ -5,7 +5,7 @@ export function roleMiddleware(allowedRoles: ("admin" | "kasir" | "washer")[]) {
     if (!req.user || !allowedRoles.includes(req.user.role)) {
       return res.status(403).json({
         success: false,
-        message: `Akses ditolak! Role '${req.user?.role || "unknown"}' tidak memiliki izin untuk mengakses endpoint ini.`,
+        message: `Access denied! Role '${req.user?.role || "unknown"}' does not have permission to access this endpoint.`,
       });
     }
     next();

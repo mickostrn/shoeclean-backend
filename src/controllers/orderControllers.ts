@@ -68,7 +68,7 @@ export async function trackOrderByReceipt(req: Request, res: Response) {
     `, [receipt]);
 
     if (orders.length === 0) {
-      return res.status(404).json({ success: false, message: "Nomor resi tidak ditemukan!" });
+      return res.status(404).json({ success: false, message: "Receipt number not found!" });
     }
 
     res.status(200).json({ success: true, data: orders[0] });
@@ -91,13 +91,13 @@ export async function postOrder(req: Request, res: Response) {
 
     if (!req.file) {
       conn.release();
-      return res.status(400).json({ success: false, message: "Foto sebelum dicuci wajib diunggah!" });
+      return res.status(400).json({ success: false, message: "Before-wash photo is required!" });
     }
 
     const [services]: any = await conn.execute("select price from services where id_service = ?", [id_service]);
     if (services.length === 0) {
       conn.release();
-      return res.status(404).json({ success: false, message: "Layanan tidak ditemukan!" });
+      return res.status(404).json({ success: false, message: "Service not found!" });
     }
 
     const totalAmount = services[0].price;
@@ -129,7 +129,7 @@ export async function postOrder(req: Request, res: Response) {
 
     res.status(201).json({
       success: true,
-      message: "Pesanan berhasil dibuat!",
+      message: "Order created successfully!",
       data: { id_order: orderId, receipt_number: receiptNumber }
     });
   } catch (error) {
@@ -157,12 +157,12 @@ export async function updateOrderStatus(req: Request, res: Response) {
 
     if (!order_status && !payment_status && !afterImageUrl) {
       conn.release();
-      return res.status(400).json({ success: false, message: "Tidak ada data yang diubah!" });
+      return res.status(400).json({ success: false, message: "No changes provided!" });
     }
 
     if (payment_status && !["kasir", "admin"].includes(role)) {
       conn.release();
-      return res.status(403).json({ success: false, message: "Hanya kasir atau admin yang boleh mengubah status pembayaran!" });
+      return res.status(403).json({ success: false, message: "Only kasir or admin can update payment status!" });
     }
 
     const [existing]: any = await conn.execute(`
@@ -173,14 +173,14 @@ export async function updateOrderStatus(req: Request, res: Response) {
     `, [id]);
     if (existing.length === 0) {
       conn.release();
-      return res.status(404).json({ success: false, message: "Pesanan tidak ditemukan!" });
+      return res.status(404).json({ success: false, message: "Order not found!" });
     }
 
     if (order_status) {
       const expectedNext = orderFlow[orderFlow.indexOf(existing[0].order_status) + 1];
       if (order_status !== expectedNext) {
         conn.release();
-        return res.status(400).json({ success: false, message: `Status harus berurutan, langkah berikutnya: ${expectedNext ?? "tidak ada (pesanan sudah selesai)"}!` });
+        return res.status(400).json({ success: false, message: `Status must be sequential, next step: ${expectedNext ?? "none (order already completed)"}!` });
       }
 
       const allowedRoles = order_status === "selesai" ? ["admin"] : ["washer", "admin"];
@@ -189,20 +189,20 @@ export async function updateOrderStatus(req: Request, res: Response) {
         return res.status(403).json({
           success: false,
           message: order_status === "selesai"
-            ? "Pengecekan akhir dan penyelesaian pesanan hanya boleh dilakukan admin!"
-            : "Hanya washer atau admin yang boleh mengubah status pengerjaan!",
+            ? "Final inspection and completing an order can only be done by admin!"
+            : "Only washer or admin can update processing status!",
         });
       }
 
       if (order_status === "selesai" && !afterImageUrl && !existing[0].after_image_url) {
         conn.release();
-        return res.status(400).json({ success: false, message: "Foto sesudah dicuci wajib diunggah saat menyelesaikan pesanan!" });
+        return res.status(400).json({ success: false, message: "After-wash photo is required when completing an order!" });
       }
     }
 
     if (afterImageUrl && order_status !== "selesai") {
       conn.release();
-      return res.status(400).json({ success: false, message: "Foto sesudah hanya diunggah saat pesanan diselesaikan!" });
+      return res.status(400).json({ success: false, message: "After-wash photo can only be uploaded when completing an order!" });
     }
 
     await conn.beginTransaction();
@@ -232,7 +232,7 @@ export async function updateOrderStatus(req: Request, res: Response) {
     await conn.commit();
     conn.release();
 
-    res.status(200).json({ success: true, message: "Status pesanan berhasil diperbarui!" });
+    res.status(200).json({ success: true, message: "Order status updated successfully!" });
   } catch (error) {
     await conn.rollback();
     conn.release();
@@ -255,7 +255,7 @@ export async function deleteOrder(req: Request, res: Response) {
     if (result.affectedRows === 0) {
       await conn.rollback();
       conn.release();
-      return res.status(404).json({ success: false, message: "Pesanan tidak ditemukan!" });
+      return res.status(404).json({ success: false, message: "Order not found!" });
     }
 
     await conn.commit();
@@ -263,7 +263,7 @@ export async function deleteOrder(req: Request, res: Response) {
 
     res.status(200).json({
       success: true,
-      message: "Pesanan berhasil dihapus!",
+      message: "Order deleted successfully!",
     });
   } catch (error) {
     await conn.rollback();

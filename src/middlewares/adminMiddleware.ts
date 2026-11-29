@@ -9,7 +9,7 @@ export function adminMiddleware(req: any, res: Response, next: NextFunction) {
     // console.log("lau siapa mpruy");
     return res.status(403).json({
       success: false,
-      message: "Akses ditolak! Hanya admin yang boleh mengakses.",
+      message: "Access denied! Only admin is allowed to access.",
     });
   }
 }

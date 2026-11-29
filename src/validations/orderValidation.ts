@@ -1,10 +1,10 @@
 import * as z from "zod";
 
 export const createOrderValidation = z.object({
-  customer_name: z.string().min(3, "Nama pelanggan minimal 3 karakter"),
+  customer_name: z.string().min(3, "Customer name must be at least 3 characters"),
   customer_phone: z.string().optional(),
-  id_service: z.coerce.number().int().positive("ID layanan tidak valid"),
-  shoe_brand: z.string().min(2, "Merk sepatu wajib diisi"),
+  id_service: z.coerce.number().int().positive("Invalid service ID"),
+  shoe_brand: z.string().min(2, "Shoe brand is required"),
   shoe_color: z.string().optional(),
   notes: z.string().optional(),
 });
