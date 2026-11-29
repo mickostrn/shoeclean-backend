@@ -164,17 +164,21 @@ export async function getPayment(req: Request, res: Response) {
     const [rows]: any = await connection.execute(sql, [req.params.id]);
 
     if (rows.length === 0) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Order not found!" });
+      return res.status(404).json({ success: false, message: "Order not found!" });
     }
+
+    let midtransStatus: string | null = null;
+    let midtransError: string | null = null;
 
     if (rows[0].payment_status === "unpaid" && rows[0].midtrans_order_id) {
       try {
-        await applyStatus(
-          await snap.transaction.status(rows[0].midtrans_order_id),
-        );
-      } catch (error) {}
+        const status = await snap.transaction.status(rows[0].midtrans_order_id);
+        midtransStatus = status.transaction_status ?? null;
+        await applyStatus(status);
+      } catch (error: any) {
+        midtransError = String(error.message ?? error);
+        console.error("Get Payment Status Error:", error.httpStatusCode, error.message, error.ApiResponse);
+      }
       const [fresh]: any = await connection.execute(sql, [req.params.id]);
       rows[0] = fresh[0];
     }
@@ -184,6 +188,8 @@ export async function getPayment(req: Request, res: Response) {
       data: {
         payment_status: rows[0].payment_status,
         payment_method: rows[0].payment_method,
+        midtrans_status: midtransStatus,
+        midtrans_error: midtransError,
       },
     });
   } catch (error) {
